@@ -127,7 +127,7 @@ export const drawScreenFrame = (
   if (elapsed < BOOT_DURATION) {
     drawPost(ctx, elapsed);
   } else {
-    drawDesktop(ctx, elapsed, hovered);
+    drawDesktop(ctx, hovered);
 
     const sinceSwitch = elapsed - BOOT_DURATION;
     if (sinceSwitch < SWITCH_DURATION) {
@@ -165,11 +165,7 @@ const drawPost = (ctx: CanvasRenderingContext2D, elapsed: number) => {
 
 // --- phase two: miniature desktop ---
 
-const drawDesktop = (
-  ctx: CanvasRenderingContext2D,
-  elapsed: number,
-  hovered: SectionId | null
-) => {
+const drawDesktop = (ctx: CanvasRenderingContext2D, hovered: SectionId | null) => {
   ctx.fillStyle = '#008080';
   ctx.fillRect(0, 0, SCREEN_TEXTURE_WIDTH, SCREEN_TEXTURE_HEIGHT);
 
@@ -195,11 +191,11 @@ const drawDesktop = (
     ctx.fillText(section.label, x, labelY);
   });
 
-  drawNameplate(ctx, elapsed);
+  drawNameplate(ctx);
   drawTaskbar(ctx);
 };
 
-const drawNameplate = (ctx: CanvasRenderingContext2D, elapsed: number) => {
+const drawNameplate = (ctx: CanvasRenderingContext2D) => {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
 
@@ -210,13 +206,6 @@ const drawNameplate = (ctx: CanvasRenderingContext2D, elapsed: number) => {
   ctx.font = '24px ui-sans-serif, system-ui, sans-serif';
   ctx.fillStyle = '#d8f0f0';
   ctx.fillText(profile.headline, SCREEN_TEXTURE_WIDTH - 60, 134);
-
-  // Pulsing call to action.
-  ctx.globalAlpha = 0.6 + 0.4 * Math.sin(elapsed * 3);
-  ctx.font = 'bold 26px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('CLICK AN ICON TO ENTER', SCREEN_TEXTURE_WIDTH - 60, 196);
-  ctx.globalAlpha = 1;
 };
 
 const drawTaskbar = (ctx: CanvasRenderingContext2D) => {
