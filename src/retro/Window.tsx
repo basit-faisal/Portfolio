@@ -52,7 +52,15 @@ const RetroWindow = ({ title, status, children, onClose }: WindowProps) => {
 
   return (
     // Drag area stops above the taskbar so a window can never be dragged behind it.
-    <div ref={dragConstraints} className="pointer-events-none absolute inset-0 bottom-[32px] z-20">
+    // Centering is flex, not a CSS translate: the drag and open animation own
+    // `transform`, and that was cancelling the -50% shift, so the window's
+    // corner landed on the middle and the frame sat in the bottom right.
+    <div
+      ref={dragConstraints}
+      className={`pointer-events-none absolute inset-0 bottom-[32px] z-20 ${
+        maximized ? '' : 'flex items-center justify-center'
+      }`}
+    >
       <motion.div
         drag={!maximized}
         dragMomentum={false}
@@ -67,10 +75,8 @@ const RetroWindow = ({ title, status, children, onClose }: WindowProps) => {
         transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
         role="dialog"
         aria-label={title}
-        className={`pointer-events-auto absolute flex flex-col bg-win-face bevel-out p-[3px] ${
-          maximized
-            ? 'inset-0'
-            : 'left-1/2 top-1/2 h-[min(78vh,620px)] w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2'
+        className={`pointer-events-auto flex flex-col bg-win-face bevel-out p-[3px] ${
+          maximized ? 'absolute inset-0' : 'h-[min(78vh,620px)] max-h-full w-[min(92vw,760px)]'
         }`}
       >
         {/* Title bar doubles as the drag handle, like the real thing. */}
