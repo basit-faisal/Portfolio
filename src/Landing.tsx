@@ -9,7 +9,12 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import RetroDesktop from './retro/RetroDesktop';
+import BookShelf from './BookShelf';
+import PinnedNote from './PinnedNote';
+import NotepadSheet from './NotepadSheet';
+import DegreeSheet from './DegreeSheet.tsx';
 import { sections, type SectionId } from './data/sections';
+import type { PaperKey } from './three/officePapers';
 
 const CRTStage = lazy(() => import('./three/CRTStage'));
 
@@ -49,16 +54,28 @@ const Landing = () => {
   const [sceneMounted, setSceneMounted] = useState(stage !== 'desktop');
   /** Once the machine has booted, powering back out shouldn't replay the POST. */
   const [hasBooted, setHasBooted] = useState(false);
+  const [booksOpen, setBooksOpen] = useState(false);
+  const [openNote, setOpenNote] = useState<PaperKey | null>(null);
+  const [notepadOpen, setNotepadOpen] = useState(false);
+  const [degreeOpen, setDegreeOpen] = useState(false);
 
   /** Icon picked on the CRT, opened once the camera finishes its approach. */
   const pendingSection = useRef<SectionId | null>(null);
 
   const enter = useCallback((section: SectionId | null) => {
     pendingSection.current = section;
+    setBooksOpen(false);
+    setOpenNote(null);
+    setNotepadOpen(false);
+    setDegreeOpen(false);
     setStage((current) => (current === 'scene' ? 'flying' : current));
   }, []);
 
   const skip = useCallback(() => {
+    setBooksOpen(false);
+    setOpenNote(null);
+    setNotepadOpen(false);
+    setDegreeOpen(false);
     setStage('desktop');
     setSceneMounted(false);
     // Skipping still counts as powered on: shutting down later should return
@@ -84,13 +101,22 @@ const Landing = () => {
     if (stage !== 'scene') return;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (booksOpen || openNote || notepadOpen || degreeOpen) {
+        if (event.key === 'Escape') {
+          setBooksOpen(false);
+          setOpenNote(null);
+          setNotepadOpen(false);
+          setDegreeOpen(false);
+        }
+        return;
+      }
       if (event.key === 'Escape') skip();
       else if (event.key === 'Enter' || event.key === ' ') enter(null);
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stage, enter, skip]);
+  }, [stage, enter, skip, booksOpen, openNote, notepadOpen, degreeOpen]);
 
   const onArrive = useCallback(() => {
     // Open the window the user actually pointed at on the CRT, so the icon
@@ -135,8 +161,46 @@ const Landing = () => {
                 onReturn={onReturn}
                 reducedMotion={reducedMotion}
                 skipBoot={hasBooted}
+                onInspectBooks={() => {
+                  setOpenNote(null);
+                  setNotepadOpen(false);
+                  setDegreeOpen(false);
+                  setBooksOpen(true);
+                }}
+                onInspectNote={(key) => {
+                  setBooksOpen(false);
+                  setNotepadOpen(false);
+                  setDegreeOpen(false);
+                  setOpenNote(key);
+                }}
+                onInspectNotepad={() => {
+                  setBooksOpen(false);
+                  setOpenNote(null);
+                  setDegreeOpen(false);
+                  setNotepadOpen(true);
+                }}
+                onInspectDegree={() => {
+                  setBooksOpen(false);
+                  setOpenNote(null);
+                  setNotepadOpen(false);
+                  setDegreeOpen(true);
+                }}
               />
             </Suspense>
+
+            {booksOpen && stage === 'scene' && <BookShelf onClose={() => setBooksOpen(false)} />}
+
+            {openNote && stage === 'scene' && (
+              <PinnedNote note={openNote} onClose={() => setOpenNote(null)} />
+            )}
+
+            {notepadOpen && stage === 'scene' && (
+              <NotepadSheet onClose={() => setNotepadOpen(false)} />
+            )}
+
+            {degreeOpen && stage === 'scene' && (
+              <DegreeSheet onClose={() => setDegreeOpen(false)} />
+            )}
 
             {stage === 'scene' && (
               <button
