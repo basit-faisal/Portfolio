@@ -21,6 +21,7 @@
  *   mouse     x  0.597..0.802    z  0.344..0.632
  *   case      x -0.337..0.351    z -0.285..0.309
  */
+import { readingStack } from '../data/books';
 
 export type Shape =
   | { kind: 'box'; size: [number, number, number] }
@@ -319,32 +320,36 @@ const penPot = (): Prop => {
  * while the spine and boards stay coloured.
  */
 const books = (): Prop => {
-  const spines = [
-    { colour: '#7d2b2b', lift: 0.025, turn: 0.11 },
-    { colour: '#22406e', lift: 0.077, turn: -0.09 },
-    { colour: '#6d5a24', lift: 0.126, turn: 0.05 }
-  ];
+  // Slightly thinner than the old three, so four still sit as a desk stack
+  // rather than a tower. Bottom to top matches readingStack.
+  const height = 0.04;
+  const turns = [0.1, -0.08, 0.05, -0.03];
 
   return {
     id: 'books',
     position: [-1.25, 0, 0.28],
     rotationY: 0.22,
-    parts: spines.flatMap(({ colour, lift, turn }): Part[] => [
-      {
-        shape: { kind: 'box', size: [0.34, 0.048, 0.24] },
-        position: [0, lift, 0],
-        rotation: [0, turn, 0],
-        colour,
-        roughness: 0.8
-      },
-      {
-        shape: { kind: 'box', size: [0.332, 0.03, 0.248] },
-        position: [0.004, lift, 0],
-        rotation: [0, turn, 0],
-        colour: C.paper,
-        roughness: 0.95
-      }
-    ])
+    parts: readingStack.flatMap((book, index): Part[] => {
+      const lift = height / 2 + index * (height + 0.004);
+      const turn = turns[index] ?? 0;
+
+      return [
+        {
+          shape: { kind: 'box', size: [0.34, height, 0.24] },
+          position: [0, lift, 0],
+          rotation: [0, turn, 0],
+          colour: book.cloth,
+          roughness: 0.8
+        },
+        {
+          shape: { kind: 'box', size: [0.332, height * 0.62, 0.248] },
+          position: [0.004, lift, 0],
+          rotation: [0, turn, 0],
+          colour: C.paper,
+          roughness: 0.95
+        }
+      ];
+    })
   };
 };
 
@@ -630,23 +635,34 @@ export const LAMP_BULB: [number, number, number] = (() => {
  * Measured room to work with, relative to the glass centre: the opening the
  * glass sits in reaches x +-0.299 and y +-0.24, and the case front reaches
  * x +-0.384 and y +-0.36. That leaves 0.085 of bezel down each side and 0.12
- * across the top, which is why the notes are small and why two of them sit up
- * top rather than all three down the side.
+ * across the top. The top note is a wide banner in that 0.12 strip; the side
+ * note stays a small square.
  */
 export type BezelNote = {
   /** Local x/y on the bezel face. */
   offset: [number, number];
+  /** Height. Also the width, unless `width` is set. */
   size: number;
+  /** Banner width. Omit for a square note. */
+  width?: number;
   /** Radians of roll, so they are not all stuck on square. */
   roll: number;
   colour: string;
+  /** Drawn across the note. Blank notes stay a flat colour. */
+  label?: string;
 };
 
 /** The case front stands this far ahead of the glass plane. */
 export const BEZEL_FRONT = 0.0228;
 
 export const BEZEL_NOTES: BezelNote[] = [
-  { offset: [0.185, 0.298], size: 0.096, roll: -0.09, colour: C.stickyYellow },
-  { offset: [-0.15, 0.301], size: 0.084, roll: 0.13, colour: C.stickyCyan },
+  {
+    offset: [0, 0.302],
+    size: 0.098,
+    width: 0.6,
+    roll: -0.04,
+    colour: C.stickyYellow,
+    label: 'Click the screen to use the PC'
+  },
   { offset: [0.341, 0.03], size: 0.074, roll: 0.06, colour: C.stickyPink }
 ];
